@@ -27,6 +27,18 @@
       ],
       "formatter": "ocamlformat"
     },
+    "gopls": {
+      "command": "gopls",
+      "args": [],
+      "filetypes": [
+        "go"
+      ],
+      "rootPatterns": [
+        "go.mod",
+        "go.sum"
+      ],
+      "formatter": "gofmt"
+    },
     "idris2-lsp": {
       "command": "idris2-lsp",
       "filetypes": [
