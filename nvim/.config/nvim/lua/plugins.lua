@@ -1,5 +1,8 @@
 local fn = vim.fn
 
+-- Packer still uses the old name when resolving plugin dependencies.
+vim.tbl_islist = vim.tbl_islist or vim.islist
+
 local install_path = fn.stdpath("data") .. "/site/pack/packer/start/packer.nvim"
 if fn.empty(fn.glob(install_path)) > 0 then
   PACKER_BOOTSTRAP = fn.system({
@@ -37,45 +40,17 @@ packer.init({
 return packer.startup(function(use)
   use("wbthomason/packer.nvim")
 
-  use 'wakatime/vim-wakatime'
+  -- use 'wakatime/vim-wakatime'
 
-  -- nvim-treesitter: the frozen `master` branch (old API) only supports Nvim <= 0.11,
-  -- while the rewritten `main` branch (new API) requires Nvim >= 0.12.
-  local ts_version = vim.version()
-  local ts_use_new_api = (ts_version.major > 0) or (ts_version.major == 0 and ts_version.minor >= 12)
-
-  if ts_use_new_api then
-    use({
-      'nvim-treesitter/nvim-treesitter',
-      branch = 'main',
-      config = function()
-        require('nvim-treesitter').setup {
-          install_dir = fn.stdpath('data') .. '/site',
-        }
-        require('nvim-treesitter').install { "cpp", "c", "lua", "python", "vim", "vimdoc", "query", "nix", "markdown", "markdown_inline" }
-        vim.api.nvim_create_autocmd('FileType', {
-          pattern = { 'c', 'cpp', 'lua', 'python', 'vim', 'vimdoc', 'query', 'nix', 'markdown' },
-          callback = function() vim.treesitter.start() end,
-        })
-      end,
-    })
-  else
-    use({
-      'nvim-treesitter/nvim-treesitter',
-      branch = 'master',
-      config = function()
-        local ts_update = require('nvim-treesitter.install').update({ with_sync = true })
-        ts_update()
-        require 'nvim-treesitter.configs'.setup {
-          ensure_installed = { "cpp", "c", "lua", "python", "vim", "vimdoc", "query", "nix", "markdown", "markdown_inline" },
-          highlight = {
-            enable = true,
-            additional_vim_regex_highlighting = false,
-          }
-        }
-      end,
-    })
-  end
+  -- The legacy master API is incompatible with Neovim 0.12's query captures.
+  use({
+    'nvim-treesitter/nvim-treesitter',
+    branch = vim.fn.has('nvim-0.12') == 1 and 'main' or 'master',
+    run = ':TSUpdate',
+    config = function()
+      require('setups.treesitter').setup()
+    end,
+  })
 
   -- use {
   --   'neovim/nvim-lspconfig',
@@ -167,19 +142,19 @@ return packer.startup(function(use)
       require("drop").setup {
         screensaver = 1000 * 60 * 5,
         themes = {
-          { theme = "new_year", month = 1, day = 1 },
-          { theme = "valentines_day", month = 2, day = 14 },
-          { theme = "st_patricks_day", month = 3, day = 17 },
-          { theme = "easter", holiday = "easter" },
-          { theme = "april_fools", month = 4, day = 1 },
-          { theme = "us_independence_day", month = 7, day = 4 },
-          { theme = "halloween", month = 10, day = 31 },
-          { theme = "us_thanksgiving", holiday = "us_thanksgiving" },
-          { theme = "xmas", from = { month = 12, day = 24 }, to = { month = 12, day = 25 } },
-          { theme = "leaves", from = { month = 9, day = 1 }, to = { month = 11, day = 30 } },
-          { theme = "snow", from = { month = 12, day = 1 }, to = { month = 3, day = 29 } },
-          { theme = "spring", from = { month = 3, day = 1 }, to = { month = 5, day = 31 } },
-          { theme = "summer", from = { month = 6, day = 1 }, to = { month = 8, day = 31 } },
+          { theme = "new_year",            month = 1,                       day = 1 },
+          { theme = "valentines_day",      month = 2,                       day = 14 },
+          { theme = "st_patricks_day",     month = 3,                       day = 17 },
+          { theme = "easter",              holiday = "easter" },
+          { theme = "april_fools",         month = 4,                       day = 1 },
+          { theme = "us_independence_day", month = 7,                       day = 4 },
+          { theme = "halloween",           month = 10,                      day = 31 },
+          { theme = "us_thanksgiving",     holiday = "us_thanksgiving" },
+          { theme = "xmas",                from = { month = 12, day = 24 }, to = { month = 12, day = 25 } },
+          { theme = "leaves",              from = { month = 9, day = 1 },   to = { month = 11, day = 30 } },
+          { theme = "snow",                from = { month = 12, day = 1 },  to = { month = 3, day = 29 } },
+          { theme = "spring",              from = { month = 3, day = 1 },   to = { month = 5, day = 31 } },
+          { theme = "summer",              from = { month = 6, day = 1 },   to = { month = 8, day = 31 } },
         },
         filetypes = { --[[ "dashboard", ]] "alpha", "starter" },
       }
@@ -192,7 +167,7 @@ return packer.startup(function(use)
   use { 'kyazdani42/nvim-web-devicons' }
 
   use {
-    'nvim-telescope/telescope.nvim', tag = '0.1.x',
+    'nvim-telescope/telescope.nvim', tag = '0.2.2',
     requires = { { 'nvim-lua/plenary.nvim' } },
     config = function()
       require "setups.telescope".setup()
@@ -215,42 +190,33 @@ return packer.startup(function(use)
   }
 
 
-  use { 'ghassan0/telescope-glyph.nvim' }
-  use { 'xiyaowong/telescope-emoji.nvim' }
-  use { "smartpde/telescope-recent-files" }
-  use { 'nvim-telescope/telescope-project.nvim' }
+  -- use { 'ghassan0/telescope-glyph.nvim' }
+  -- use { 'xiyaowong/telescope-emoji.nvim' }
+  -- use { "smartpde/telescope-recent-files" }
+  -- use { 'nvim-telescope/telescope-project.nvim' }
   use { 'fannheyward/telescope-coc.nvim' }
 
-  use {
-    "amitds1997/remote-nvim.nvim",
-    tag = "v0.3.9",
-    requires = {
-      "nvim-lua/plenary.nvim",         -- For standard functions
-      "MunifTanjim/nui.nvim",          -- To build the plugin UI
-      "nvim-telescope/telescope.nvim", -- For picking b/w different remote methods
-    },
-    config = function()
-      require("remote-nvim").setup()
-    end
-  }
 
   use { "alexghergh/nvim-tmux-navigation", config = function()
-      require'nvim-tmux-navigation'.setup {
-        disable_when_zoomed = true, -- defaults to false
-        keybindings = {
-            left = "<C-Left>",
-            down = "<C-Down>",
-            up = "<C-Up>",
-            right = "<C-Right>",
-        }
+    require 'nvim-tmux-navigation'.setup {
+      disable_when_zoomed = true,   -- defaults to false
+      keybindings = {
+        left = "<C-Left>",
+        down = "<C-Down>",
+        up = "<C-Up>",
+        right = "<C-Right>",
       }
-    end
+    }
+  end
   }
 
   use {
     "ahmedkhalf/project.nvim",
     config = function()
       require("project_nvim").setup {
+        -- CoC handles language servers. project.nvim's LSP detector calls
+        -- vim.lsp.buf_get_clients(), which is gone in Neovim 0.13.
+        detection_methods = { "pattern" },
       }
     end
   }
@@ -270,7 +236,7 @@ return packer.startup(function(use)
     end
   }
 
-  -- use { "Exafunction/windsurf.vim" }
+  use { "Exafunction/windsurf.vim" }
 
   use { 'rebelot/kanagawa.nvim' }
   use { 'ellisonleao/gruvbox.nvim',
@@ -309,7 +275,7 @@ return packer.startup(function(use)
     vim.cmd [[hi CursorLine ctermbg=None guibg=None term=underline gui=underline]]
   end }
 
-  -- use {"3rd/image.nvim", config = function() 
+  -- use {"3rd/image.nvim", config = function()
   --   require('image').setup{
   --   }
   -- end }
@@ -321,6 +287,15 @@ return packer.startup(function(use)
   end }
 
   -- use 'Exafunction/codeium.vim'
+
+  -- use {
+  --   "niten01/neoreels.nvim",
+  --   run = "sh scripts/install-retrieval.sh",
+  --   cmd = { "NeoReelsPlay", "NeoReelsPause", "NeoReelsNext", "NeoReelsStop", "NeoReelsResize" },
+  --   config = function()
+  --     require("neoreels").setup({})
+  --   end,
+  -- }
 
   if PACKER_BOOTSTRAP then
     require("packer").sync()

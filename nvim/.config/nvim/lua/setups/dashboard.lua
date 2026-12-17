@@ -39,7 +39,7 @@ return { setup = function ()
               key = 'p',
               key_hl = keyGroup,
               key_format = ' %s',
-              action = "Telescope project"
+              action = "Telescope projects"
             },
             {
               icon = ' ',
@@ -59,7 +59,7 @@ return { setup = function ()
               key = 'r',
               key_hl = keyGroup,
               key_format = ' %s',
-              action = "Telescope recent_files pick"
+              action = "Telescope oldfiles"
             },
             {
               icon = ' ',
@@ -89,7 +89,7 @@ return { setup = function ()
               key = 'c',
               key_hl = keyGroup,
               key_format = ' %s',
-              action = "e ~/dotfiles/configs/nvim"
+              action = "edit " .. vim.fn.fnameescape(vim.fn.stdpath("config"))
             },
           },
           footer = { "", "👁 私の想像力はどこにあるのか 👁" }
